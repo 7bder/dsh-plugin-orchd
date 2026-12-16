@@ -167,6 +167,12 @@ window.__ModuleLoader__.load({
       dRiskFlags: ['风险标记', 'Risks'],
       dSurfaceRefresh: ['表面刷新', 'Surfaces'],
       dDesignNote: ['设计说明', 'Note'],
+      dNoteClaim: ['C · 结论', 'C · Claim'],
+      dNoteWhy: ['W · 原因', 'W · Why'],
+      dNoteRejected: ['R · 否决方案', 'R · Rejected'],
+      dNoteBoundary: ['B · 边界', 'B · Boundary'],
+      dNoteFalsifier: ['F · 证伪条件', 'F · Falsifier'],
+      dNoteUndo: ['U · 回退动作', 'U · Undo'],
       dDesignRefs: ['设计引用', 'Refs'],
       dPhase: ['阶段', 'Phase'],
       dClaimedAt: ['认领', 'Claimed'],
@@ -1461,16 +1467,24 @@ window.__ModuleLoader__.load({
       const tierRows = tiers.every((x) => x === null) ? [] : ['dDesignTier', 'dDesignTierComputed', 'dDesignTierEffective'].map((k, i) => [tr(k), tiers[i] ?? '—'])
       const surfaces = arrOf(o.surfaceRefresh).map((i) => (isObj(i) ? arrow(fieldText(i.surface), fieldText(i.path)) : null))
       const refs = arrOf(o.designRefs).map((r) => (isObj(r) && fieldText(r.designId) ? [r.designId, joinOf(r.sections, ', ')].filter(Boolean).join(' · ') : null))
+      const noteRows = note.format === 'v2'
+        ? [['dNoteClaim', 'claim'], ['dNoteWhy', 'why'], ['dNoteRejected', 'rejected'], ['dNoteBoundary', 'boundary'], ['dNoteFalsifier', 'falsifier'], ['dNoteUndo', 'undo']]
+            .map(([key, field]) => [tr(key), txt(note[field]), true])
+        : note.format === 'raw'
+          ? [[tr('dDesignNote'), fieldText(note.text), true]]
+          : [
+              [tr('dDesignNote'), txt(note.problem), true],
+              ['decision', txt(note.decision), true],
+              ['alternatives', txt(note.alternatives), true],
+              ['rollback', txt(note.rollback), true]
+            ]
       const rows = [
         [tr('dKind'), fieldText(o.kind)],
         ...tierRows,
         [tr('dDesignException'), arrow(fieldText(ex.reason), fieldText(ex.effectiveTier))],
         [tr('dRiskFlags'), joinOf(o.riskFlags, ', ')],
         [tr('dSurfaceRefresh'), joinOf(surfaces, '; ')],
-        [tr('dDesignNote'), txt(note.problem), true],
-        ['decision', txt(note.decision), true],
-        ['alternatives', txt(note.alternatives), true],
-        ['rollback', txt(note.rollback), true],
+        ...noteRows,
         [tr('dDesignRefs'), joinOf(refs, '; ')],
         ['designId', fieldText(o.designId)],
         [tr('dPhase'), fieldText(o.phase)]
