@@ -116,11 +116,15 @@ window.__ModuleLoader__.load({
       //// 列表与筛选（FR-5）
       search: ['搜索 ID / 名称…', 'Search id / name…'],
       sortBy: ['排序', 'Sort'],
-      sortDefault: ['活跃优先 · 按时间', 'Active first · by time'],
+      sortDefault: ['最近活跃', 'Recent activity'],
       sortImportance: ['重要度', 'Importance'],
       sortDifficulty: ['难度', 'Difficulty'],
       sortModule: ['模块', 'Module'],
       sortStatus: ['状态', 'Status'],
+      rowTimeUnknown: ['时间未知', 'Time unknown'],
+      rowTimeSourceEvent: ['引擎事件', 'Engine event'],
+      rowTimeSourceMerge: ['合并记录', 'Merge record'],
+      rowTimeSourceBranch: ['分支最后提交', 'Last branch commit'],
       clearFilters: ['清除筛选', 'Clear filters'],
       countShown: ['显示', 'Showing'],
       countUnit: ['条', ''],
@@ -1096,8 +1100,31 @@ window.__ModuleLoader__.load({
       return badges
     }
 
+    const ROW_TIME_SOURCE_I18N = { event: 'rowTimeSourceEvent', merge: 'rowTimeSourceMerge', branch: 'rowTimeSourceBranch' }
+
+    function rowTimeOf(row) {
+      const iso = typeof row?.lastActivityAt === 'string' && row.lastActivityAt !== '' ? row.lastActivityAt : null
+      const ms = iso ? Date.parse(iso) : NaN
+      return Number.isFinite(ms) ? { iso, ms, source: row.lastActivitySource } : null
+    }
+
+    function formatRowActivityTime(ms) {
+      const d = new Date(ms)
+      const p = (n) => String(n).padStart(2, '0')
+      return d.getFullYear() === new Date().getFullYear()
+        ? `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
+        : `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+    }
+
     function TaskRowItem({ row, t, offset, onOpen }) {
       const statusColor = STATUS_TOKEN[row.status] ?? TOKEN.labelTertiary
+      const activity = rowTimeOf(row)
+      const timeText = activity === null ? t('rowTimeUnknown') : (formatRowActivityTime(activity.ms) ?? t('rowTimeUnknown'))
+      const timeTitle = activity === null ? t('rowTimeUnknown') : [
+        t('sortDefault'),
+        ROW_TIME_SOURCE_I18N[activity.source] ? t(ROW_TIME_SOURCE_I18N[activity.source]) : null,
+        activity.iso
+      ].filter(Boolean).join(' · ')
       const meta = [
         row.module ?? null,
         row.claimedBy ?? null,
@@ -1109,7 +1136,7 @@ window.__ModuleLoader__.load({
         type: 'button',
         style: { ...styles.rowStyle, top: offset },
         onClick: () => onOpen(row.id),
-        'aria-label': `${row.id} ${row.name ?? ''}`.trim(),
+        'aria-label': `${row.id} ${row.name ?? ''} ${timeTitle}`.trim(),
         'data-orchd-row': row.id
       }, [
         el('span', { key: 'a', style: styles.rowTitle }, [
@@ -1126,7 +1153,13 @@ window.__ModuleLoader__.load({
             'data-orchd-badge': badge.kind,
             style: styles.badge
           }, badge.text)),
-          el('span', { key: 'm', style: { overflow: 'hidden', textOverflow: 'ellipsis' } }, meta.join(' · '))
+          el('span', { key: 'm', style: { overflow: 'hidden', textOverflow: 'ellipsis', flex: '1 1 auto', minWidth: 0 } }, meta.join(' · ')),
+          el('span', {
+            key: 'time',
+            title: timeTitle,
+            'data-orchd-row-time': activity?.iso ?? '',
+            'data-orchd-row-time-source': activity?.source ?? ''
+          }, timeText)
         ])
       ])
     }
@@ -1165,16 +1198,26 @@ window.__ModuleLoader__.load({
       return counts
     }
 
-    /** 默认「活跃优先 → 组内按时间」：活跃按最近动作、终态按合并时间（FR-5.4 修订）。 */    function sortRows(rows, by) {
+    /** 默认：全局最近活跃倒序，未知时间排最后。 */
+    function sortRows(rows, by) {
       const rank = (value) => ({ critical: 4, high: 3, normal: 2, low: 1 })[value] ?? 0
       const diff = (value) => ({ high: 3, medium: 2, low: 1 })[value] ?? 0
-      const activeFirst = (status) => (status === 'claimed' || status === 'done' || status === 'in_review' ? 0 : status === 'completed' || status === 'cancelled' ? 2 : 1)
-      // 时间戳来自宿主（`lastActionAt` / `mergedAt`，git 近似；取不到为 null → 排本组最后）
+      const statusOrderMap = { pending: 0, claimed: 1, done: 2, in_review: 3, completed: 4, cancelled: 5 }
+      const statusRank = (status) => (status === 'claimed' || status === 'done' || status === 'in_review' ? 0 : status === 'completed' || status === 'cancelled' ? 2 : 1)
+      const timeCache = new Map()
       const timeOf = (row) => {
-        const raw = row.status === 'completed' || row.status === 'cancelled' ? row.mergedAt : row.lastActionAt
-        if (typeof raw !== 'string' || raw === '') return null
+        if (timeCache.has(row)) return timeCache.get(row)
+        const raw = typeof row.lastActivityAt === 'string' && row.lastActivityAt !== ''
+          ? row.lastActivityAt
+          : (row.status === 'completed' || row.status === 'cancelled' ? row.mergedAt : row.lastActionAt)
+        if (typeof raw !== 'string' || raw === '') {
+          timeCache.set(row, null)
+          return null
+        }
         const parsed = Date.parse(raw)
-        return Number.isFinite(parsed) ? parsed : null
+        const value = Number.isFinite(parsed) ? parsed : null
+        timeCache.set(row, value)
+        return value
       }
       const byTime = (a, b) => {
         const ta = timeOf(a)
@@ -1186,17 +1229,29 @@ window.__ModuleLoader__.load({
       }
       const copy = [...rows]
       const byId = (a, b) => String(a.id ?? '').localeCompare(String(b.id ?? ''))
+      const byImportance = (a, b) => rank(b.importance ?? b.importanceDerived) - rank(a.importance ?? a.importanceDerived)
       switch (by) {
         case 'importance':
-          return copy.sort((a, b) => rank(b.importance ?? b.importanceDerived) - rank(a.importance ?? a.importanceDerived) || byId(a, b))
+          return copy.sort((a, b) => byImportance(a, b) || byTime(a, b) || byId(a, b))
         case 'difficulty':
-          return copy.sort((a, b) => diff(b.difficulty) - diff(a.difficulty) || byId(a, b))
+          return copy.sort((a, b) => diff(b.difficulty) - diff(a.difficulty) || byTime(a, b) || byId(a, b))
         case 'module':
-          return copy.sort((a, b) => String(a.module ?? '~').localeCompare(String(b.module ?? '~')) || byId(a, b))
+          return copy.sort((a, b) => String(a.module ?? '~').localeCompare(String(b.module ?? '~')) || byTime(a, b) || byId(a, b))
         case 'status':
-          return copy.sort((a, b) => String(a.status ?? '~').localeCompare(String(b.status ?? '~')) || byId(a, b))
+          return copy.sort((a, b) =>
+            (statusOrderMap[a.status] ?? 6) - (statusOrderMap[b.status] ?? 6) || byTime(a, b) || byId(a, b))
         default:
-          return copy.sort((a, b) => activeFirst(a.status) - activeFirst(b.status) || byTime(a, b) || rank(b.importance ?? b.importanceDerived) - rank(a.importance ?? a.importanceDerived) || byId(a, b))
+          return copy.sort((a, b) => {
+            const ta = timeOf(a)
+            const tb = timeOf(b)
+            if (ta === null || tb === null) {
+              if (ta === null && tb === null) {
+                return statusRank(a.status) - statusRank(b.status) || byImportance(a, b) || byId(a, b)
+              }
+              return ta === null ? 1 : -1
+            }
+            return tb - ta || byImportance(a, b) || byId(a, b)
+          })
       }
     }
 
@@ -1213,11 +1268,7 @@ window.__ModuleLoader__.load({
     }
 
     // ── 四态卡片（FR-2 / FR-3 / FR-9）────────────────────────────────────
-    /**
-     * A 路径：把接入指令交给 agent（FR-3.2）。① 点按钮 → POST /install-entry 只取文本（不注入）；
-     * ② 确认区展示将注入的全文；③ 确认 → POST /install-inject（confirm:true）；④ 命令服务不可用则禁用 + 说明原因。
-     * ⚠ 不注入就不发第二个请求：轮询/刷新路径永远不碰 /install-inject（FR-3.5）。
-     */
+    // A 路径（FR-3.2）：POST install-entry 取文本 → 展示全文 → 显式确认后才 POST install-inject。
     function InstallConfirm({ sessionId, t }) {
       const [entry, setEntry] = React.useState({ status: 'idle', supported: null, text: '', reason: null })
       const [state, setState] = React.useState('idle')
@@ -2778,12 +2829,7 @@ window.__ModuleLoader__.load({
       ])
     }
 
-    /**
-     * 某条想法当下可执行的仅用户命令（FR-13.8），id 已替换好。命令形态取自引擎实测 --help：
-     * append --id / confirm --title / close --title --reason（后两者裸 slug 与 - id: 精确相等，故直接用 id）。
-     * 2026-10-23 起离场出口统一为 idea close --reason（drop / archive 已下线）；在途任务引用期间引擎会拒绝搬走
-     * （source_live_reference，是守卫不是错误）。判定用字面 status（converted 的条目字面仍是 pending）。
-     */
+    // 某条想法当下可执行的仅用户命令（FR-13.8），id 已替换；离场统一 idea close --reason。
     function ideaCommandsFor(entry) {
       const id = typeof entry.id === 'string' && entry.id !== '' ? entry.id : null
       if (id === null) return []
@@ -3525,7 +3571,7 @@ window.__ModuleLoader__.load({
      * 纯函数出口，仅供单测（运行时不用）：手写 bundle 没有构建链，但筛选/排序承载 FR-5.2 全部语义，
      * 必须有单测兜底；test/client.test.mjs 用 vm + 假 __ModuleLoader__ 加载本文件后取此对象。
      */
-    exports.__testables = { applyFilters, sortRows, countByStatus, TASK_STATUS_I18N, ALL_STATUSES, styles, IDEA_STATUSES_UI, IDEA_STATUS_I18N, ideaCommandsFor, ideaDisplayStatus, ideaStatusText, computeThumb, scrollTopForThumbTop, SCROLLBAR_WIDTH, SCROLLBAR_MIN_THUMB, ROW_HEIGHT, IDEA_ROW_HEIGHT, interactionCss, INTERACTION_CSS_TAG, layoutDependencyGraph, graphAnomalyRows, graphNodeLabel, truncateLabel, graphTextUnits, GRAPH_NODE_W, GRAPH_NODE_H, GRAPH_GAP_X, GRAPH_GAP_Y, graphLensOptions, layoutWaveGraph, umbrellaNodeLabel, graphLegendRows, GRAPH_LENS_ORDER, GRAPH_WAVE_LABEL_W, graphLabelMode, GRAPH_SEGMENT_GAP, GRAPH_ZOOM_MIN, GRAPH_ZOOM_MAX, GRAPH_VIEWPORT_FALLBACK, GRAPH_PAD, layoutFilesGraph, graphCriticalPathText, revisionKeyOf, REVISION_POLL_MS, rowBadges, fieldText, latestReviewText, resumeText, designBindingRows, timeGroupRows, detailGroup, archiveWarningOf, GraphEmptyState }
+    exports.__testables = { applyFilters, sortRows, countByStatus, TASK_STATUS_I18N, ALL_STATUSES, styles, IDEA_STATUSES_UI, IDEA_STATUS_I18N, ideaCommandsFor, ideaDisplayStatus, ideaStatusText, computeThumb, scrollTopForThumbTop, SCROLLBAR_WIDTH, SCROLLBAR_MIN_THUMB, ROW_HEIGHT, IDEA_ROW_HEIGHT, interactionCss, INTERACTION_CSS_TAG, layoutDependencyGraph, graphAnomalyRows, graphNodeLabel, truncateLabel, graphTextUnits, GRAPH_NODE_W, GRAPH_NODE_H, GRAPH_GAP_X, GRAPH_GAP_Y, graphLensOptions, layoutWaveGraph, umbrellaNodeLabel, graphLegendRows, GRAPH_LENS_ORDER, GRAPH_WAVE_LABEL_W, graphLabelMode, GRAPH_SEGMENT_GAP, GRAPH_ZOOM_MIN, GRAPH_ZOOM_MAX, GRAPH_VIEWPORT_FALLBACK, GRAPH_PAD, layoutFilesGraph, graphCriticalPathText, revisionKeyOf, REVISION_POLL_MS, rowBadges, rowTimeOf, formatRowActivityTime, fieldText, latestReviewText, resumeText, designBindingRows, timeGroupRows, detailGroup, archiveWarningOf, GraphEmptyState }
     return module.exports
   }
 })
