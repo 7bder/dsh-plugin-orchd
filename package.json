@@ -1,7 +1,7 @@
 {
   "name": "dsh-plugin-orchd",
   "version": "0.3.3",
-  "description": "Track task orchestration for the current orchd project beside your DSH chat: a read-only task board, dependency graph, ideas and review timeline. · 在 DSH 右侧栏查看当前 orchd 项目的任务编排状态：任务看板、依赖图、想法与审查时间线，只读、自动跟随会话。",
+  "description": "Track multi-agent task orchestration for the current orchd project in the DSH right sidebar: six-state task board, DAG dependencies and blocking chains, acceptance criteria, verification commands, two-stage review timeline, ideas and design fields. · 在 DSH 右侧栏查看当前 orchd 项目的多智能体任务编排：六状态任务看板、DAG 依赖与阻塞链、验收标准、验证命令、两阶段审查时间线、想法看板与设计字段。",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -18,6 +18,10 @@
     "task-board",
     "task-dashboard",
     "task-orchestration",
+    "multi-agent",
+    "workflow",
+    "dag",
+    "code-review",
     "dependency-graph",
     "review-timeline",
     "read-only"

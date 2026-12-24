@@ -4,7 +4,7 @@
 
 **不用离开对话，也能看清 orchd 项目到哪一步了。**
 
-把当前会话的 orchd 项目带进 DeepSeek Harness（DSH）右侧栏，随时查看这个项目的**任务编排**进展：任务看板、依赖图、任务详情、想法与审查时间线，都在对话旁边。**只读，自动跟随会话，不用切窗口。**
+把当前会话的 orchd 项目带进 DeepSeek Harness（DSH）右侧栏：六状态任务看板、DAG 依赖与阻塞链、验收标准与验证命令、两阶段审查时间线、想法看板和设计字段，让**多智能体任务编排**的进展都在对话旁边。**只读，自动跟随会话，不用切窗口。**
 
 [中文](#中文) · [English](#english)
 
@@ -37,7 +37,7 @@
 
 **从插件市场安装（推荐）**
 
-1. 在 DSH 打开 **插件 → 插件市场**，搜索 `dsh-plugin-orchd`、`orchd`、`任务编排`、`任务看板` 或 `工作流`，点安装。
+1. 在 DSH 打开 **插件 → 插件市场**，搜索 `dsh-plugin-orchd`、`orchd`、`任务编排`、`多智能体`、`DAG`、`任务看板` 或 `工作流`，点安装。
 2. 按界面提示启用；若提示需要重启 DSH，重启后继续（宿主侧模块不热替换）。
 3. 打开你要看的 orchd 项目会话 → 在右侧栏点 **orchd 任务**。会话标题栏里的 orchd 图标也可以打开 / 收起面板。
 
@@ -122,7 +122,7 @@ dsh plugin add dsh-plugin-orchd
 
 #### 在插件市场搜不到？
 
-市场搜索匹配插件名、作者、简介和分类，不读 README 全文，也不读 npm 的 `keywords`。可以搜 `dsh-plugin-orchd`、`orchd`、`任务编排`、`任务看板`、`依赖图` 或 `工作流`；简介更新后，需要等目录刷新。
+市场搜索匹配插件名、作者、简介和分类，不读 README 全文，也不读 npm 的 `keywords`。可以搜 `dsh-plugin-orchd`、`orchd`、`任务编排`、`多智能体`、`DAG`、`任务看板`、`依赖图`、`审查` 或 `工作流`；简介更新后，需要等目录刷新。
 
 #### 项目明明有 orchd，却显示“未接入”或“异常”？
 
@@ -172,7 +172,7 @@ MIT。orchd 引擎本体见 [7bder/orchd-core](https://github.com/7bder/orchd-co
 
 ## English
 
-**Track task orchestration for the current orchd project while you chat in DSH.** `dsh-plugin-orchd` puts the current session's task board, dependency graph, task detail, ideas and review timeline in the DeepSeek Harness right sidebar — **read-only, session-bound, no project switching.**
+**Track multi-agent task orchestration for the current orchd project while you chat in DSH.** `dsh-plugin-orchd` puts the six-state task board, DAG dependencies and blocking chains, acceptance criteria and verification commands, the two-stage review timeline, ideas board and design fields in the DeepSeek Harness right sidebar — **read-only, session-bound, no project switching.**
 
 ### Why it is useful
 
@@ -193,7 +193,7 @@ Requirements:
 
 From the plugin market:
 
-1. Open **Plugins → Plugin market**, search `dsh-plugin-orchd`, `orchd`, `task orchestration`, `task board` or `workflow`, and install it.
+1. Open **Plugins → Plugin market**, search `dsh-plugin-orchd`, `orchd`, `task orchestration`, `multi-agent`, `DAG`, `task board` or `workflow`, and install it.
 2. Enable it as prompted; restart DSH if asked (host modules are not hot-replaced).
 3. Open the orchd project's session and select **orchd 任务** in the right sidebar. The orchd icon in the session header also opens/closes the panel.
 
