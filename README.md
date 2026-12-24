@@ -4,7 +4,7 @@
 
 **不用离开对话，也能看清 orchd 项目到哪一步了。**
 
-把当前会话的 orchd 项目带进 DeepSeek Harness（DSH）右侧栏：任务看板、依赖图、任务详情、想法与审查时间线，都在对话旁边。**只读，自动跟随会话，不用切窗口。**
+把当前会话的 orchd 项目带进 DeepSeek Harness（DSH）右侧栏，随时查看这个项目的**任务编排**进展：任务看板、依赖图、任务详情、想法与审查时间线，都在对话旁边。**只读，自动跟随会话，不用切窗口。**
 
 [中文](#中文) · [English](#english)
 
@@ -37,7 +37,7 @@
 
 **从插件市场安装（推荐）**
 
-1. 在 DSH 打开 **插件 → 插件市场**，搜索 `dsh-plugin-orchd`，点安装。
+1. 在 DSH 打开 **插件 → 插件市场**，搜索 `dsh-plugin-orchd`、`orchd`、`任务编排`、`任务看板` 或 `工作流`，点安装。
 2. 按界面提示启用；若提示需要重启 DSH，重启后继续（宿主侧模块不热替换）。
 3. 打开你要看的 orchd 项目会话 → 在右侧栏点 **orchd 任务**。会话标题栏里的 orchd 图标也可以打开 / 收起面板。
 
@@ -109,6 +109,7 @@ dsh plugin add dsh-plugin-orchd
 
 - 面板会调用的 orchd 子命令走**白名单**，白名单外直接拒绝（fail-closed）；子进程环境会剥掉会话身份，不直读账本、不碰锁、不写项目文件。
 - 对项目只读；仅有的两条 `POST` 路由都只服务于接入入口：一条取将要注入的文本（不发送），另一条在用户显式确认后转发消息给当前会话的 agent。
+- **访问边界**：这些 HTTP 路由没有 DSH 的访问检查；浏览器里打开的网页可以调用它们。这里保证的是“能做什么”的限制，不等于访问控制。
 - 不注册面向模型的工具，也不做文件导出；诊断信息只复制到剪贴板。
 - 不做 WebSocket 推送：面板在前台可见时每 5 秒探测一次 revision，有变化才静默重取；页面隐藏时暂停。另有缓存、手动刷新按钮，以及读取超时 / 失败的明确提示。
 - 只跟当前会话的项目，不提供跨项目总览或项目切换器；切换会话，面板跟着切换。视图、筛选与图的开合状态按会话各自记忆。
@@ -118,6 +119,10 @@ dsh plugin add dsh-plugin-orchd
 #### 右侧栏没有「orchd 任务」页？
 
 先确认插件已安装并启用、DSH 在安装后重启过；再看当前 DSH 是否提供右侧栏页签席位。也可以点会话标题栏里的 orchd 图标打开。
+
+#### 在插件市场搜不到？
+
+市场搜索匹配插件名、作者、简介和分类，不读 README 全文，也不读 npm 的 `keywords`。可以搜 `dsh-plugin-orchd`、`orchd`、`任务编排`、`任务看板`、`依赖图` 或 `工作流`；简介更新后，需要等目录刷新。
 
 #### 项目明明有 orchd，却显示“未接入”或“异常”？
 
@@ -167,7 +172,7 @@ MIT。orchd 引擎本体见 [7bder/orchd-core](https://github.com/7bder/orchd-co
 
 ## English
 
-**Keep an orchd project in view while you chat in DSH.** `dsh-plugin-orchd` puts the current session project's task board, dependency graph, task detail, ideas and review timeline in the DeepSeek Harness right sidebar — **read-only, session-bound, no project switching.**
+**Track task orchestration for the current orchd project while you chat in DSH.** `dsh-plugin-orchd` puts the current session's task board, dependency graph, task detail, ideas and review timeline in the DeepSeek Harness right sidebar — **read-only, session-bound, no project switching.**
 
 ### Why it is useful
 
@@ -188,7 +193,7 @@ Requirements:
 
 From the plugin market:
 
-1. Open **Plugins → Plugin market**, search `dsh-plugin-orchd`, and install it.
+1. Open **Plugins → Plugin market**, search `dsh-plugin-orchd`, `orchd`, `task orchestration`, `task board` or `workflow`, and install it.
 2. Enable it as prompted; restart DSH if asked (host modules are not hot-replaced).
 3. Open the orchd project's session and select **orchd 任务** in the right sidebar. The orchd icon in the session header also opens/closes the panel.
 
@@ -214,6 +219,7 @@ dsh plugin add dsh-plugin-orchd
 
 - Engine calls use a fail-closed command whitelist; child environments strip session identity; the plugin does not read the ledger directly, touch locks or write project files.
 - The project view is read-only. Both `POST` routes serve only the setup entry (fetching the text to be injected, then forwarding it only after explicit confirmation).
+- **Access boundary:** these HTTP routes have no DSH access check, so a web page open in your browser could call them. The guarantee here limits what the plugin does; it is not access control.
 - No model-facing tools are registered; diagnostics are copied to the clipboard, not written to files.
 - No push channel: while visible, the panel probes the revision every 5 s and silently refetches only on change. Cached data, a manual refresh button, explicit timeout handling and stale-snapshot notices are included.
 - Session-bound: switch sessions to switch projects. It is not a cross-project dashboard, and it remembers views/filters per session.

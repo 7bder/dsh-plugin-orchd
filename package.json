@@ -1,7 +1,7 @@
 {
   "name": "dsh-plugin-orchd",
   "version": "0.3.3",
-  "description": "Keep the current orchd project in view beside your DSH chat: a read-only task board, dependency graph, ideas and review timeline that follow the session. · 在 DSH 右侧栏查看当前 orchd 项目：任务看板、依赖图、想法与审查时间线，只读、自动跟随会话。",
+  "description": "Track task orchestration for the current orchd project beside your DSH chat: a read-only task board, dependency graph, ideas and review timeline. · 在 DSH 右侧栏查看当前 orchd 项目的任务编排状态：任务看板、依赖图、想法与审查时间线，只读、自动跟随会话。",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -17,6 +17,7 @@
     "sidebar",
     "task-board",
     "task-dashboard",
+    "task-orchestration",
     "dependency-graph",
     "review-timeline",
     "read-only"
